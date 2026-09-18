@@ -65,14 +65,17 @@ async function goBackToSettingsMenu(page) {
   await openSettings(page)
 }
 
-/** OpenPGP settings panel (not the settings-tab middle_bar wrapper — same test-id). */
+/**
+ * OpenPGP settings content panel.
+ * Must be `.panel_center` only — including `h2.settings_heading` made `.first()`
+ * resolve to the heading (earlier in DOM), so `.buttons` / Save lookups found nothing.
+ */
 function openPgpPanel(page) {
   return page
     .locator(
       [
         '.panel_center[data-test-id="settings-openpgp"]',
-        'h2.settings_heading:has-text("OpenPGP")',
-        '.settings_heading:has-text("OpenPGP")',
+        '.panel_center:has(#enableOpenPgpInMail)',
       ].join(', ')
     )
     .first()
@@ -223,37 +226,40 @@ async function fillAddAccountPopup(page, credentials) {
   const dialog = addAccountDialog(page)
   await expect(dialog).toBeVisible({ timeout: T(15000) })
 
-  const otherAuth = page
-    .locator(
-      '[data-test-id="settings-add-account-auth-option"], .popup.add_account .item.account'
-    )
-    .filter({ hasText: /^other$/i })
-  if (await otherAuth.first().isVisible().catch(() => false)) {
-    await clickReady(otherAuth.first())
+  // Scope to the visible dialog: several .popup.add_account exist in DOM
+  // (alias/identity/closed); .first() on a page-wide locator hits a hidden
+  // "Other" and skips the click while oauth step still hides email/password.
+  const otherAuth = dialog
+    .getByTestId('settings-add-account-auth-option')
+    .or(dialog.locator('.item.account'))
+    .filter({ hasText: /other/i })
+    .first()
+  if (await otherAuth.isVisible().catch(() => false)) {
+    await clickReady(otherAuth)
   }
 
-  const emailInput = page.locator(
+  const emailInput = dialog.locator(
     '[data-test-id="settings-add-account-email"], #selenium_settings_create_account_email'
   )
-  const passwordInput = page.locator(
+  const passwordInput = dialog.locator(
     '[data-test-id="settings-add-account-password"], #selenium_settings_create_account_password'
   )
   await expect(emailInput.first()).toBeVisible({ timeout: T(15000) })
   await emailInput.first().fill(credentials.login)
   await passwordInput.first().fill(credentials.password)
 
-  const submit = page
+  const submit = dialog
     .locator(
       [
         '[data-test-id="settings-add-account-submit"]',
-        '.popup.add_account .buttons .button:not(.secondary_button)',
+        '.buttons .button:not(.secondary_button)',
       ].join(', ')
     )
     .filter({ hasText: /^(add|save)$/i })
     .first()
   await clickReady(submit)
 
-  const longFormLogin = page.locator('.popup.add_account .row.login input')
+  const longFormLogin = page.locator('.popup.add_account:visible .row.login input')
   let afterSubmit = 'pending'
   await expect
     .poll(
@@ -275,7 +281,7 @@ async function fillAddAccountPopup(page, credentials) {
   if (afterSubmit === 'long') {
     await longFormLogin.fill(credentials.login)
     const save = page
-      .locator('.popup.add_account .buttons .button:not(.secondary_button)')
+      .locator('.popup.add_account:visible .buttons .button:not(.secondary_button)')
       .filter({ hasText: /^save$/i })
       .first()
     await clickReady(save)
