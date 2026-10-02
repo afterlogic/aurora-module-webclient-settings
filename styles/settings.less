@@ -165,6 +165,15 @@
 				font-size: 10pt;
 				padding: 7px 9px 6px;
 			}
+
+			select.input:not([multiple]):not([size]) {
+				padding-right: 30px;
+
+				html.rtl & {
+					padding-left: 30px;
+					padding-right: 9px;
+				}
+			}
 			
 			.value {
 				&.offset {
