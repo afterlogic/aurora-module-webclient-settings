@@ -1,6 +1,1 @@
-import type { Component } from 'vue'
-
-export interface SettingsTabSectionDefinition {
-  component: Component
-  visible?: () => boolean
-}
+export * from '@/commons/settings/types/settingsTabSection'
